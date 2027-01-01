@@ -4,17 +4,17 @@
 	{
 		"Version"
 		{
-			"Latest"  	"1.60"
-			"Previous"	"1.59"
+			"Latest"  	"1.61"
+			"Previous"	"1.60"
 		}
 		
-		"Notes"	"A couple optimizations."
+		"Notes"	"Fixes for latest Synergy."
 	}
 	
 	"Files"
 	{
-		"Plugin"	"Path_SM/plugins/synmodes.smx"
-		"Source"	"Path_SM/scripting/synmodes.sp"
-		"Source"	"Path_SM/scripting/include/synmodes.inc"
+		"Plugin"	"Path_SM/plugins/synfixes.smx"
+		"Source"	"Path_SM/scripting/synfixes.sp"
+		"Source"	"Path_SM/scripting/include/synfixes.txt"
 	}
 }

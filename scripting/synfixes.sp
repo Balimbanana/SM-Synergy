@@ -72,7 +72,7 @@ bool BlockTripMineDamage = true;
 bool bPrevWeapRPG[128];
 bool bPrevOpen[128];
 
-#define PLUGIN_VERSION "1.20015"
+#define PLUGIN_VERSION "1.20016"
 #define UPDATE_URL "https://raw.githubusercontent.com/Balimbanana/SM-Synergy/master/synfixesupdater.txt"
 
 Menu g_hVoteMenu = null;
@@ -4072,7 +4072,8 @@ public Action findsavetrigs(int ent, char[] clsname)
 	{
 		float origins[3];
 		char mdlnum[16];
-		GetEntPropVector(thisent, Prop_Send, "m_vecOrigin", origins);
+		if (HasEntProp(thisent, Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(thisent, Prop_Data, "m_vecAbsOrigin", origins);
+		else if (HasEntProp(thisent, Prop_Send, "m_vecOrigin")) GetEntPropVector(thisent, Prop_Send, "m_vecOrigin", origins);
 		GetEntPropString(thisent, Prop_Data, "m_ModelName", mdlnum,sizeof(mdlnum));
 		CreateTrig(origins,mdlnum);
 		findsavetrigs(thisent++,clsname);

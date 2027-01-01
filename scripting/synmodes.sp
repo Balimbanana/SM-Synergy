@@ -14,7 +14,7 @@
 #include <multicolors>
 #include <morecolors>
 
-#define PLUGIN_VERSION "1.60"
+#define PLUGIN_VERSION "1.61"
 #define UPDATE_URL "https://raw.githubusercontent.com/Balimbanana/SM-Synergy/master/synmodesupdater.txt"
 
 public Plugin myinfo = 
@@ -90,6 +90,7 @@ bool aggro = false;
 
 ConVar g_CVarReplaceVoiceMenu;
 ConVar g_ConVarEquipmentManaged;
+ConVar g_CVarDisableAFK;
 
 public void OnPluginStart()
 {
@@ -233,6 +234,7 @@ public void OnPluginStart()
 	
 	g_CVarReplaceVoiceMenu = CreateConVar("synmodes_replacevoicemenu", "1", "Replaces voice menu with custom one.", _, true, 0.0, true, 1.0);
 	g_ConVarEquipmentManaged = CreateConVar("synmodes_manageequipment", "1", "SynModes will handle equipping the player upon spawning them.", _, true, 0.0, true, 1.0);
+	g_CVarDisableAFK = CreateConVar("synmodes_disableafk", "0", "Disable the use of AFK.", _, true, 0.0, true, 1.0);
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -688,13 +690,20 @@ public Action Atkspecpress(int client, int args)
 	{
 		if (clinspectate[client])
 		{
-			int spectarg = GetEntPropEnt(client,Prop_Data,"m_hObserverTarget");
+			int spectarg = GetEntPropEnt(client, Prop_Data, "m_hObserverTarget");
 			if (spectarg != -1)
 			{
 				float orgreset[3];
-				if (HasEntProp(spectarg,Prop_Data,"m_vecAbsOrigin")) GetEntPropVector(spectarg,Prop_Data,"m_vecAbsOrigin",orgreset);
-				else if (HasEntProp(spectarg,Prop_Data,"m_vecOrigin")) GetEntPropVector(spectarg,Prop_Data,"m_vecOrigin",orgreset);
-				SetEntPropVector(client,Prop_Data,"m_vecOrigin",orgreset);
+				if (HasEntProp(spectarg, Prop_Data, "m_vecAbsOrigin"))
+				{
+					GetEntPropVector(spectarg,Prop_Data,"m_vecAbsOrigin",orgreset);
+					SetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", orgreset);
+				}
+				else if (HasEntProp(spectarg, Prop_Data, "m_vecOrigin"))
+				{
+					GetEntPropVector(spectarg, Prop_Data, "m_vecOrigin", orgreset);
+					SetEntPropVector(client, Prop_Data, "m_vecOrigin", orgreset);
+				}
 			}
 			return Plugin_Continue;
 		}
@@ -1242,6 +1251,8 @@ void balanceteams()
 public Action setupafk(int client, int args)
 {
 	if ((!IsValidEntity(client)) || (client == 0)) return Plugin_Handled;
+	if (g_CVarDisableAFK.BoolValue)
+		return Plugin_Handled;
 	if ((!instspawnb) && (!instspawnuse))
 	{
 		PrintToChat(client,"Not supported in this mode.");
@@ -1916,6 +1927,8 @@ public Action tpclspawnnew(Handle timer, int i)
 			
 			return Plugin_Handled;
 		}
+		//////////////////////
+		// TODO: Major lag spike coming from below on new versions of Synergy
 		
 		TeleportEntity(i, pos, plyang, NULL_VECTOR);
 		findent(MaxClients+1,"info_player_equip");
@@ -1949,6 +1962,10 @@ public Action tpclspawnnew(Handle timer, int i)
 			
 			return Plugin_Handled;
 		}
+		
+		//////////////////////
+		// TODO: Major lag spike coming from below on new versions of Synergy
+		
 		findent(MaxClients+1,"info_player_equip");
 		if ((isvehiclemap) && (GetArraySize(equiparr) > 0))
 		{
@@ -3717,6 +3734,8 @@ public Action OnPlayerSpawn(Handle event, const char[] name, bool dontBroadcast)
 
 public Action roundstart(Handle event, const char[] name, bool dontBroadcast)
 {
+	if (!dmact)
+		return Plugin_Continue;
 	float plyeyeang[3];
 	float nullvec[3];
 	float Time = GetTickedTime();
@@ -3741,7 +3760,8 @@ public Action roundstart(Handle event, const char[] name, bool dontBroadcast)
 				{
 					float vec[3];
 					float spawnang[3];
-					GetEntPropVector(GetArrayCell(equiparr,0),Prop_Send,"m_vecOrigin",vec);
+					if (HasEntProp(GetArrayCell(equiparr,0), Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(GetArrayCell(equiparr,0), Prop_Data, "m_vecAbsOrigin", vec);
+					else if (HasEntProp(GetArrayCell(equiparr,0), Prop_Send, "m_vecOrigin")) GetEntPropVector(GetArrayCell(equiparr,0), Prop_Send, "m_vecOrigin", vec);
 					GetEntPropVector(GetArrayCell(equiparr,0),Prop_Send,"m_angRotation",spawnang);
 					TeleportEntity(i, vec, spawnang, NULL_VECTOR);
 					lastspawned[i] = GetArrayCell(equiparr,0);
@@ -3789,7 +3809,8 @@ public Action roundstart(Handle event, const char[] name, bool dontBroadcast)
 				}
 				float vec[3];
 				float spawnang[3];
-				GetEntPropVector(spawnent,Prop_Send,"m_vecOrigin",vec);
+				if (HasEntProp(spawnent, Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(spawnent, Prop_Data, "m_vecAbsOrigin", vec);
+				else if (HasEntProp(spawnent, Prop_Send, "m_vecOrigin")) GetEntPropVector(spawnent, Prop_Send, "m_vecOrigin", vec);
 				GetEntPropVector(spawnent,Prop_Send,"m_angRotation",spawnang);//m_angAbsRotation m_vecAngles
 				TeleportEntity(i, vec, spawnang, NULL_VECTOR);
 			}
@@ -3900,6 +3921,8 @@ public Action roundintermission(Handle event, const char[] name, bool dontBroadc
 	{
 		AcceptEntityInput(g_iDMSoundTrack,"StopSound");
 	}
+	if (!dmact)
+		return Plugin_Continue;
 	float plyeyeang[3];
 	float nullvec[3];
 	for (int i = 1;i<MaxClients+1;i++)
@@ -3922,7 +3945,8 @@ public Action roundintermission(Handle event, const char[] name, bool dontBroadc
 				{
 					float vec[3];
 					float spawnang[3];
-					GetEntPropVector(GetArrayCell(equiparr,0),Prop_Send,"m_vecOrigin",vec);
+					if (HasEntProp(GetArrayCell(equiparr,0), Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(GetArrayCell(equiparr,0), Prop_Data, "m_vecAbsOrigin", vec);
+					else if (HasEntProp(GetArrayCell(equiparr,0), Prop_Send, "m_vecOrigin")) GetEntPropVector(GetArrayCell(equiparr,0), Prop_Send, "m_vecOrigin", vec);
 					GetEntPropVector(GetArrayCell(equiparr,0),Prop_Send,"m_angRotation",spawnang);
 					TeleportEntity(i, vec, spawnang, NULL_VECTOR);
 					lastspawned[i] = GetArrayCell(equiparr,0);
@@ -3970,7 +3994,8 @@ public Action roundintermission(Handle event, const char[] name, bool dontBroadc
 				}
 				float vec[3];
 				float spawnang[3];
-				GetEntPropVector(spawnent,Prop_Send,"m_vecOrigin",vec);
+				if (HasEntProp(spawnent, Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(spawnent, Prop_Data, "m_vecAbsOrigin", vec);
+				else if (HasEntProp(spawnent, Prop_Send, "m_vecOrigin")) GetEntPropVector(spawnent, Prop_Send, "m_vecOrigin", vec);
 				GetEntPropVector(spawnent,Prop_Send,"m_angRotation",spawnang);//m_angAbsRotation m_vecAngles
 				TeleportEntity(i, vec, spawnang, NULL_VECTOR);
 			}
@@ -4120,9 +4145,16 @@ public Action roundtimeout(Handle timer)
 					if (spectarg != -1)
 					{
 						float orgreset[3];
-						if (HasEntProp(spectarg,Prop_Data,"m_vecAbsOrigin")) GetEntPropVector(spectarg,Prop_Data,"m_vecAbsOrigin",orgreset);
-						else if (HasEntProp(spectarg,Prop_Data,"m_vecOrigin")) GetEntPropVector(spectarg,Prop_Data,"m_vecOrigin",orgreset);
-						SetEntPropVector(i,Prop_Data,"m_vecOrigin",orgreset);
+						if (HasEntProp(spectarg,Prop_Data,"m_vecAbsOrigin"))
+						{
+							GetEntPropVector(spectarg,Prop_Data,"m_vecAbsOrigin",orgreset);
+							SetEntPropVector(i,Prop_Data,"m_vecAbsOrigin",orgreset);
+						}
+						else if (HasEntProp(spectarg,Prop_Data,"m_vecOrigin"))
+						{
+							GetEntPropVector(spectarg,Prop_Data,"m_vecOrigin",orgreset);
+							SetEntPropVector(i,Prop_Data,"m_vecOrigin",orgreset);
+						}
 					}
 					else ClientCommand(i,"spec_next");
 					if (FindStringInArray(hForcedArr,SteamID[i]) != -1)
@@ -4480,7 +4512,8 @@ public Action findsavetrigs(int ent, char[] clsname)
 	{
 		float origins[3];
 		char mdlnum[16];
-		GetEntPropVector(thisent, Prop_Send, "m_vecOrigin", origins);
+		if (HasEntProp(thisent, Prop_Data, "m_vecAbsOrigin")) GetEntPropVector(thisent, Prop_Data, "m_vecAbsOrigin", origins);
+		else if (HasEntProp(thisent, Prop_Data, "m_vecOrigin")) GetEntPropVector(thisent, Prop_Data, "m_vecOrigin", origins);
 		GetEntPropString(thisent, Prop_Data, "m_ModelName", mdlnum,sizeof(mdlnum));
 		CreateTrig(origins,mdlnum);
 		findsavetrigs(thisent++,clsname);

@@ -4,11 +4,11 @@
 	{
 		"Version"
 		{
-			"Latest"  	"1.20015"
-			"Previous"	"1.20014"
+			"Latest"  	"1.20016"
+			"Previous"	"1.20015"
 		}
 		
-		"Notes"	"Added CVar synfixes_fixfailedchangelevel."
+		"Notes"	"A few fixes for new versions of Synergy."
 	}
 	
 	"Files"
